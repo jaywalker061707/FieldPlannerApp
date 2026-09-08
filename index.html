@@ -409,7 +409,19 @@ function render(){
   $('#fab').style.display=['more','dashboard','boss','mileage','settings'].includes(state.view)?'none':'block';
   const r={today:rToday,week:rWeek,customers:rCustomers,actions:rActions,more:rMore,
     dashboard:rDashboard,boss:rBoss,mileage:rMileage,settings:rSettings}[state.view]||rToday;
-  $('#view').innerHTML=r();
+  const view=$('#view');
+  const active=document.activeElement;
+  let focusInfo=null;
+  if(active&&view.contains(active)&&active.id&&(active.tagName==='INPUT'||active.tagName==='TEXTAREA'))
+    focusInfo={id:active.id,start:active.selectionStart,end:active.selectionEnd};
+  view.innerHTML=r();
+  if(focusInfo){
+    const el=document.getElementById(focusInfo.id);
+    if(el){
+      el.focus();
+      if(typeof el.setSelectionRange==='function'){try{el.setSelectionRange(focusInfo.start,focusInfo.end);}catch(e){}}
+    }
+  }
   const tok=getToken();
   if(!tok)setSync('','Set up sync');
   else if(localStorage.getItem('fp_dirty'))setSync('dirty','Not synced');
@@ -946,7 +958,7 @@ function rCustomers(){
   else list.sort((a,b)=>a.name.localeCompare(b.name));
   return `
   <div class="row searchbar">
-    <input class="grow" placeholder="Search customers…" value="${esc(state.custSearch)}"
+    <input class="grow" id="custSearchBox" placeholder="Search customers…" value="${esc(state.custSearch)}"
       oninput="state.custSearch=this.value;render()">
     <button class="ghost" style="flex:none" onclick="openImport()">⬆ Import</button>
   </div>
