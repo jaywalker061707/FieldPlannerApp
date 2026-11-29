@@ -3,8 +3,8 @@
 import { useMemo, useState } from "react";
 import { locationOptions, mapUrl, zipOf } from "@/lib/shared/address";
 import { shortDay } from "@/lib/shared/dates";
-import { customerFiles } from "@/lib/shared/timeline";
-import { CustomerDetail } from "../customer-detail";
+import { customerFiles, noteCounts } from "@/lib/shared/timeline";
+import { CustomerDetail, NOTES_FILTER } from "../customer-detail";
 import { CustomerFiles } from "../files";
 import { AddToDay, ImportCustomers } from "../forms";
 import { custById, customers } from "../model";
@@ -18,6 +18,7 @@ export function CustomersView({ filter, setFilter, openDay }: { filter: Customer
   const modal = useModal();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const all = customers(db);
+  const notes = useMemo(() => noteCounts(customers(db), db), [db]);
   const locs = useMemo(() => locationOptions(all.map((c) => c.address)), [all]);
   const labelFor = (zip: string) => locs.find((l) => l.zip === zip)?.label || zip;
   const q = filter.search.toLowerCase();
@@ -81,6 +82,16 @@ export function CustomersView({ filter, setFilter, openDay }: { filter: Customer
                 </div>
               </div>
               <div className="links" style={{ whiteSpace: "nowrap" }}>
+                <a
+                  href="#"
+                  onClick={(e) => { e.preventDefault(); modal.open(<CustomerDetail id={c.id} initialFilter={NOTES_FILTER} />); }}
+                  aria-label={`Notes (${notes.get(c.id) || 0})`}
+                  title={notes.get(c.id) ? `${notes.get(c.id)} note(s)` : "No notes yet. Tap to add one."}
+                  style={notes.get(c.id) ? { position: "relative" } : { position: "relative", filter: "grayscale(1)", opacity: 0.45 }}
+                >
+                  📝
+                  {!!notes.get(c.id) && <span className="notecount">{notes.get(c.id)}</span>}
+                </a>
                 {(customerFiles(c).length > 0 || c.billLink) && (
                   <a href="#" onClick={(e) => { e.preventDefault(); modal.open(<CustomerFiles customerId={c.id} />); }} aria-label="Files">📎</a>
                 )}

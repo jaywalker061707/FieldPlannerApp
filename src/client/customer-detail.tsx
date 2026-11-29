@@ -4,7 +4,7 @@ import { useState } from "react";
 import { mapUrl } from "@/lib/shared/address";
 import { monthLabel, shortDay, todayStr } from "@/lib/shared/dates";
 import { parseRecap } from "@/lib/shared/recap";
-import { buildTimeline, customerContacts, customerFiles, groupByMonth, searchTimeline, type TimelineItem, type TimelineKind } from "@/lib/shared/timeline";
+import { buildTimeline, customerContacts, customerFiles, groupByMonth, searchTimeline, isNoteItem, type TimelineItem } from "@/lib/shared/timeline";
 import type { Action, Contact, Customer, Note } from "@/lib/shared/types";
 import { CustomerFiles } from "./files";
 import { ActionForm, CustomerForm, StopForm } from "./forms";
@@ -12,18 +12,19 @@ import { custById, live, uid } from "./model";
 import { getDb, save, saveMany, syncNow, useStore } from "./store";
 import { ModalTitle, useModal } from "./ui";
 
-const FILTERS: { label: string; kinds: TimelineKind[] }[] = [
-  { label: "All", kinds: [] },
-  { label: "Visits", kinds: ["visit"] },
-  { label: "Recaps & notes", kinds: ["recap", "note"] },
-  { label: "Actions", kinds: ["action"] },
-  { label: "Files", kinds: ["file"] },
+export const FILTERS: { label: string; show: (t: TimelineItem) => boolean }[] = [
+  { label: "All", show: () => true },
+  { label: "Notes", show: isNoteItem },
+  { label: "Visits", show: (t) => t.kind === "visit" },
+  { label: "Actions", show: (t) => t.kind === "action" },
+  { label: "Files", show: (t) => t.kind === "file" },
 ];
+export const NOTES_FILTER = 1;
 
-export function CustomerDetail({ id }: { id: string }) {
+export function CustomerDetail({ id, initialFilter = 0 }: { id: string; initialFilter?: number }) {
   const { db } = useStore();
   const modal = useModal();
-  const [filter, setFilter] = useState(0);
+  const [filter, setFilter] = useState(initialFilter);
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<string | null>(null);
   const c = custById(db, id);
@@ -31,8 +32,7 @@ export function CustomerDetail({ id }: { id: string }) {
   const contacts = customerContacts(c);
   const acts = live(db.actions).filter((a) => a.customerId === id && a.status !== "Done");
   const timeline = buildTimeline(c, db);
-  const kinds = FILTERS[filter].kinds;
-  const shown = searchTimeline(kinds.length ? timeline.filter((t) => kinds.includes(t.kind)) : timeline, q);
+  const shown = searchTimeline(timeline.filter(FILTERS[filter].show), q);
   const fileCount = customerFiles(c).length;
 
   const openItem = (it: TimelineItem) => {

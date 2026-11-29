@@ -149,3 +149,20 @@ td{padding:7px 8px;border-bottom:1px solid var(--line)}
 .filters button.on{background:var(--light);border-color:var(--teal);font-weight:700}
 .legs a{display:block;margin:6px 0}
 button:disabled{opacity:.5}
+
+/* Small count on the customer list's notes icon. */
+.notecount {
+  position: absolute;
+  top: -6px;
+  right: -8px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--teal);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}

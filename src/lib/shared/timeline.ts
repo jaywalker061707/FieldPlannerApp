@@ -141,3 +141,25 @@ export function customerContacts(c: Customer): Contact[] {
   }
   return list.slice().sort((a, b) => Number(!!b.main) - Number(!!a.main));
 }
+
+/** Notes, recaps, and visits that have a note written on them. */
+export function isNoteItem(t: TimelineItem): boolean {
+  return t.kind === "recap" || t.kind === "note" || (t.kind === "visit" && !!t.detail.trim());
+}
+
+/**
+ * How many notes each customer has (visit notes, notes and recaps), by customer id.
+ * Built in one pass so the customer list stays fast.
+ */
+export function noteCounts(customers: Customer[], data: { stops: Stop[]; notes: Note[] }): Map<string, number> {
+  const out = new Map<string, number>();
+  const byName = new Map<string, string>();
+  for (const c of customers) byName.set(norm(c.name), c.id);
+  const bump = (id: string | undefined) => id && out.set(id, (out.get(id) || 0) + 1);
+  for (const s of data.stops) {
+    if (s.deleted || s.kind === "event" || !String(s.notes || "").trim()) continue;
+    bump(s.customerId || byName.get(norm(s.business)));
+  }
+  for (const n of data.notes) if (!n.deleted) bump(n.customerId);
+  return out;
+}
