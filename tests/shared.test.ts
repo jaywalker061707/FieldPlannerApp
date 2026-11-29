@@ -128,3 +128,22 @@ test("town and ZIP are read from addresses as before", () => {
   assert.equal(guessTown("123 Main St, Lewistown, PA 17044"), "Lewistown");
   assert.equal(guessTown("9 Elm St Mc Veytown PA 17051"), "McVeytown");
 });
+
+test("note counts include visit notes, notes and recaps, not empty or event stops", async () => {
+  const { noteCounts, buildTimeline, isNoteItem } = await import("../src/lib/shared/timeline.ts");
+  const c = { id: "c1", name: "Acme", updatedAt: 1 } as Customer;
+  const other = { id: "c2", name: "Other", updatedAt: 1 } as Customer;
+  const stops = [
+    stop("s1", 1, { customerId: "c1", notes: "Talked to Bob" }),
+    stop("s2", 2, { customerId: "c1", notes: "  " }),
+    stop("s3", 3, { business: "acme", notes: "old unlinked visit" }),
+    stop("s4", 4, { kind: "event", notes: "Lunch" }),
+    stop("s5", 5, { customerId: "c1", notes: "gone", deleted: true }),
+  ];
+  const notes = [{ id: "n1", updatedAt: 1, customerId: "c1", date: "2026-12-01", type: "recap", author: "Copilot", summary: "Met" }] as never[];
+  const counts = noteCounts([c, other], { stops, notes });
+  assert.equal(counts.get("c1"), 3);
+  assert.equal(counts.get("c2"), undefined);
+  const shown = buildTimeline(c, { stops, actions: [], notes }).filter(isNoteItem);
+  assert.equal(shown.length, 3);
+});
