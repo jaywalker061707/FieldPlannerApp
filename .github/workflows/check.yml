@@ -1,0 +1,25 @@
+name: Check
+
+# Runs on every push and pull request. If this goes red, the change
+# would break the site, so don't merge it until it's green.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run typecheck
+      # No DATABASE_URL here, so the database setup step is skipped and
+      # this only checks that the app compiles and type-checks.
+      - run: npm run build
