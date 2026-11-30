@@ -19,9 +19,14 @@ type RpcRequest = { jsonrpc?: string; id?: string | number | null; method?: stri
 const rpcResult = (id: RpcRequest["id"], result: unknown) => ({ jsonrpc: "2.0", id: id ?? null, result });
 const rpcError = (id: RpcRequest["id"], code: number, message: string) => ({ jsonrpc: "2.0", id: id ?? null, error: { code, message } });
 
+/**
+ * The agent key can arrive as "Authorization: Bearer fpk_…", as a bare
+ * "Authorization: fpk_…", or as "x-api-key: fpk_…", so whichever way
+ * Copilot Studio's API-key setting sends it, it works.
+ */
 function keyFrom(request: Request) {
-  const auth = request.headers.get("authorization") || "";
-  const bearer = /^Bearer\s+(.+)$/i.exec(auth)?.[1];
+  const auth = (request.headers.get("authorization") || "").trim();
+  const bearer = /^Bearer\s+(.+)$/i.exec(auth)?.[1] || (auth.startsWith("fpk_") ? auth : "");
   return (bearer || request.headers.get("x-api-key") || "").trim() || null;
 }
 
