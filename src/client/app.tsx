@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BrandMark } from "@/components/brand";
 import { mondayOf, todayStr } from "@/lib/shared/dates";
@@ -83,8 +83,18 @@ function Shell() {
   const [dotClass, label] = syncLabel(st.status, st.pending);
   // A device that has never signed in has nothing to show yet: go straight to sign-in.
   const neverSynced = st.ready && !st.lastSyncAt && !st.db.customers.length && !st.pending;
+  // "Signed out" may be left over from before signing in (the store outlives
+  // the sign-in page), so check once more before sending the device back to
+  // sign-in. Without this, a fresh sign-in bounced between the two pages.
+  const rechecked = useRef(false);
   useEffect(() => {
-    if (st.status === "signed_out" && neverSynced) router.replace("/login");
+    if (st.status !== "signed_out" || !neverSynced) return;
+    if (!rechecked.current) {
+      rechecked.current = true;
+      void syncNow();
+      return;
+    }
+    router.replace("/login");
   }, [st.status, neverSynced, router]);
 
   return (
